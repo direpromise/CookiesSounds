@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="Shared\Cookies.props" />
+  <PropertyGroup>
+    <Version>2.2.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Plugin.cs;SoundBank.cs;Playback.cs;SoundCategories.cs;SoundPreview.cs" />
+    <Reference Include="UnityEngine.AudioModule;UnityEngine.UnityWebRequestModule;UnityEngine.UnityWebRequestAudioModule" Private="false" />
+    <Content Include="Sounds\**\*.ogg;ogg\*.ogg" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -1,63 +1,23 @@
-# Prerequisites
-*.d
-
-# Object files
-*.o
-*.ko
-*.obj
-*.elf
-
-# Linker output
-*.ilk
-*.map
-*.exp
-
-# Precompiled Headers
-*.gch
-*.pch
-
-# Libraries
-*.lib
-*.a
-*.la
-*.lo
-
-# Shared objects (inc. Windows DLLs)
-*.dll
-*.so
-*.so.*
-*.dylib
-
-# Executables
-*.exe
-*.out
-*.app
-*.i*86
-*.x86_64
-*.hex
-
-# Debug files
-*.dSYM/
-*.su
-*.idb
-*.pdb
-*.psd
-
-# Kernel Module Compile Results
-*.mod*
-*.cmd
-.tmp_versions/
-modules.order
-Module.symvers
-Mkfile.old
-dkms.conf
-
-# Music
-
-*.mp3
-*.wav
+# Build and editor output
+bin/
+obj/
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
 *.lnk
+*.url
+*.pdb
+*.zip
+*.log
+dist/
+.env
+.env.*
+desktop.ini
+Thumbs.db
+.DS_Store
 
-# Misc
-
-*.sln
+# Only the tested mod DLL belongs in the package.
+*.dll
+!/CookiesSounds.dll

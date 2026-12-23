@@ -3,7 +3,7 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.8.34408.163
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CookiesSounds", "CookiesSounds\CookiesSounds.csproj", "{111B2E18-D9EA-4196-AFA6-3EE41A5A9CD6}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CookiesSounds", "CookiesSounds.csproj", "{4447A10D-B47B-46A6-85A8-4684132FE877}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -11,15 +11,15 @@ Global
 		Release|Any CPU = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
-		{111B2E18-D9EA-4196-AFA6-3EE41A5A9CD6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{111B2E18-D9EA-4196-AFA6-3EE41A5A9CD6}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{111B2E18-D9EA-4196-AFA6-3EE41A5A9CD6}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{111B2E18-D9EA-4196-AFA6-3EE41A5A9CD6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4447A10D-B47B-46A6-85A8-4684132FE877}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4447A10D-B47B-46A6-85A8-4684132FE877}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4447A10D-B47B-46A6-85A8-4684132FE877}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4447A10D-B47B-46A6-85A8-4684132FE877}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
-		SolutionGuid = {1408C840-C937-4552-978D-9FE67BEB30CB}
+		SolutionGuid = {6BAE72D5-D5AA-427F-9918-1BEFD3D0E50F}
 	EndGlobalSection
 EndGlobal

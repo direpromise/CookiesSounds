@@ -38,6 +38,29 @@ foreach ($clip in (Get-ChildItem -LiteralPath "$source/ogg" -File -Filter '*.ogg
     }
     $entries["$prefix/ogg/$($clip.Name)"] = $clip.FullName
 }
+# Two logical slots use the same recordings as other cues. Do not ship either twice.
+foreach ($shared in 'Sounds/HangarDoorOpening/Origins5-4.ogg', 'Sounds/IcecreamTruckFar/Fire-Sale-Alternate-8.ogg') {
+    if (!$entries.Contains("$prefix/$shared")) { throw "Missing shared recording $shared" }
+}
+foreach ($alias in 'Sounds/HangarDoorOpening/Origins6-4.ogg', 'Sounds/IcecreamTruckV2VehicleDeliveryVerFar/Fire-Sale-Alternate-25.ogg') {
+    if ($entries.Contains("$prefix/$alias")) { throw "Duplicate sound slot $alias is already mapped by SoundBank." }
+}
+# Only hash same-size candidates, so routine packaging avoids rereading all the audio.
+$candidates = $entries.Values | Where-Object { $_ -like '*.ogg' } | ForEach-Object { Get-Item -LiteralPath $_ }
+foreach ($set in ($candidates | Group-Object Length | Where-Object Count -gt 1)) {
+    $seen = @{}
+    foreach ($clip in $set.Group) {
+        $hash = (Get-FileHash -LiteralPath $clip.FullName).Hash
+        if ($seen.ContainsKey($hash)) { throw "Duplicate audio $($clip.Name) and $($seen[$hash])" }
+        $seen[$hash] = $clip.Name
+    }
+}
+
+# Count embedded art as well as loose files. Review the budget when adding new artwork.
+$art = "$source/icon.png"
+$pngBytes = ($art | ForEach-Object { (Get-Item -LiteralPath $_).Length } | Measure-Object -Sum).Sum
+if ($pngBytes -gt 58KB) { throw "PNG assets exceed 58 KiB ($pngBytes bytes). Check lossless compression." }
+
 foreach ($path in $entries.Values) {
     $file = Get-Item -LiteralPath $path -Force
     if ($file.PSIsContainer -or $file.Length -eq 0 -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
@@ -50,6 +73,28 @@ if ([BitConverter]::ToString($icon, 0, 8) -ne '89-50-4E-47-0D-0A-1A-0A' -or
     throw 'Thunderstore requires a 256 by 256 PNG icon.'
 }
 
+# Ogg is already compressed. The highest deflate level can make some clips larger.
+# Compare them at build time only, without ever decoding or changing the audio.
+function Get-OggCompressionLevel([string]$path, [IO.Compression.CompressionLevel]$maximum) {
+    $normal = [IO.Compression.CompressionLevel]::Optimal
+    if ($maximum -eq $normal) { return $normal }
+    $sourceStream = [IO.File]::OpenRead($path)
+    $buffer = [IO.MemoryStream]::new()
+    try {
+        $best = $normal
+        $length = [long]::MaxValue
+        foreach ($level in $normal, $maximum) {
+            $sourceStream.Position = 0
+            $buffer.SetLength(0)
+            $deflater = [IO.Compression.DeflateStream]::new($buffer, $level, $true)
+            try { $sourceStream.CopyTo($deflater) } finally { $deflater.Dispose() }
+            if ($buffer.Length -lt $length) { $length = $buffer.Length; $best = $level }
+        }
+        return $best
+    } finally { $sourceStream.Dispose(); $buffer.Dispose() }
+}
+
+$compression = if ([Enum]::GetNames([IO.Compression.CompressionLevel]) -contains 'SmallestSize') { [IO.Compression.CompressionLevel]::SmallestSize } else { [IO.Compression.CompressionLevel]::Optimal }
 $out = Join-Path $source 'dist'
 [IO.Directory]::CreateDirectory($out) | Out-Null
 $path = Join-Path $out "ChocolateCookies-$name-$version.zip"
@@ -58,8 +103,9 @@ try {
     $zip = [IO.Compression.ZipFile]::Open($stage, [IO.Compression.ZipArchiveMode]::Create)
     try {
         foreach ($entry in $entries.GetEnumerator()) {
+            $entryLevel = if ($entry.Key -like '*.ogg') { Get-OggCompressionLevel $entry.Value $compression } else { $compression }
             [IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
-                $zip, $entry.Value, $entry.Key, [IO.Compression.CompressionLevel]::Optimal) | Out-Null
+                $zip, $entry.Value, $entry.Key, $entryLevel) | Out-Null
         }
     } finally { $zip.Dispose() }
     [IO.File]::Move($stage, $path, $true)

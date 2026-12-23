@@ -13,12 +13,17 @@ namespace CookiesSounds
 {
     internal sealed class SoundBank
     {
-        private sealed class Variant
+        internal sealed class Recording
         {
             internal string Path;
-            internal int UpperBound;
             internal AudioClip Clip;
             internal bool Stream;
+        }
+
+        private struct Variant
+        {
+            internal Recording Sound;
+            internal int UpperBound;
         }
 
         internal sealed class Group
@@ -49,12 +54,16 @@ namespace CookiesSounds
                 chanceKey = VariantRoll.Hash(key + "/chance");
             }
 
-            internal void Add(string path, int weight, SoundBank bank)
+            internal void Add(string path, int weight, SoundBank bank, Dictionary<string, Recording> index)
             {
                 total = checked(total + weight);
-                var variant = new Variant { Path = path, UpperBound = total, Stream = singleSource && bank.streamTracks };
-                variants.Add(variant);
-                bank.pending.Enqueue(variant);
+                if (!index.TryGetValue(path, out var sound))
+                {
+                    sound = new Recording { Path = path, Stream = singleSource && bank.streamTracks };
+                    index.Add(path, sound);
+                    bank.pending.Enqueue(sound);
+                }
+                variants.Add(new Variant { Sound = sound, UpperBound = total });
             }
 
             internal AudioClip Roll(int seed, ulong id, uint play, int chance)
@@ -64,7 +73,7 @@ namespace CookiesSounds
                 int roll = VariantRoll.Pick(seed, id, family, play, total);
                 for (int i = 0; i < variants.Count; i++)
                     if (roll < variants[i].UpperBound)
-                        return variants[i].Clip;
+                        return variants[i].Sound.Clip;
                 return null;
             }
 
@@ -74,7 +83,7 @@ namespace CookiesSounds
                 streamPath = null;
                 for (int i = 0; i < variants.Count; i++)
                 {
-                    var sample = variants[index];
+                    var sample = variants[index].Sound;
                     index = (index + 1) % variants.Count;
                     if (!sample.Clip) continue;
                     if (sample.Stream) streamPath = sample.Path;
@@ -86,8 +95,12 @@ namespace CookiesSounds
             internal void Release()
             {
                 foreach (var variant in variants)
-                    if (variant.Clip)
-                        UnityEngine.Object.Destroy(variant.Clip);
+                {
+                    var sound = variant.Sound;
+                    if (!sound.Clip) continue;
+                    UnityEngine.Object.Destroy(sound.Clip);
+                    sound.Clip = null; // A second slot can point to the same recording.
+                }
             }
         }
 
@@ -95,7 +108,7 @@ namespace CookiesSounds
         // Clip names cross the Unity native boundary. Resolve once, including misses,
         // without keeping references to clips unloaded at the end of a scene.
         private readonly ConditionalWeakTable<AudioClip, Group> lookup = new ConditionalWeakTable<AudioClip, Group>();
-        private readonly Queue<Variant> pending = new Queue<Variant>();
+        private readonly Queue<Recording> pending = new Queue<Recording>();
         private readonly ManualLogSource log;
         private int loaded;
         private readonly bool streamTracks;
@@ -109,6 +122,8 @@ namespace CookiesSounds
             this.categories = categories;
             this.log = log;
             this.streamTracks = streamTracks;
+            // Only needed during indexing. The queue holds one load per physical file.
+            var index = new Dictionary<string, Recording>(StringComparer.Ordinal);
             string directory = Path.Combine(folder, "Sounds");
             if (Directory.Exists(directory))
             {
@@ -117,19 +132,40 @@ namespace CookiesSounds
                 // Get the first cue ready during splash without changing any group order.
                 foreach (string path in folders)
                     if (Path.GetFileName(path) == "Menu1")
-                        Index(path, "Menu1");
+                        Index(path, "Menu1", index);
                 foreach (string path in folders)
                     if (Path.GetFileName(path) != "Menu1")
-                        Index(path, Path.GetFileName(path));
+                        Index(path, Path.GetFileName(path), index);
             }
-            Index(Path.Combine(folder, "ogg"), "Scan");
+            Index(Path.Combine(folder, "ogg"), "Scan", index);
         }
 
-        private void Index(string path, string key)
+        private void Index(string path, string key, Dictionary<string, Recording> index)
         {
             if (!Directory.Exists(path))
                 return;
             string[] files = Directory.GetFiles(path, "*.ogg");
+            // These pairs have identical audio. Sort and weight by the original filenames
+            // so clients on older packs still draw exactly the same sample. A physical
+            // override takes precedence, including on an in-place manual upgrade.
+            string alias = null, source = null;
+            if (key == "HangarDoorOpening")
+            {
+                alias = Path.Combine(path, "Origins6-4.ogg");
+                source = Path.Combine(path, "Origins5-4.ogg");
+            }
+            else if (key == "IcecreamTruckV2VehicleDeliveryVerFar")
+            {
+                alias = Path.Combine(path, "Fire-Sale-Alternate-25.ogg");
+                source = Path.Combine(Path.GetDirectoryName(path), "IcecreamTruckFar", "Fire-Sale-Alternate-8.ogg");
+            }
+            if (alias != null && !File.Exists(alias) && File.Exists(source))
+            {
+                Array.Resize(ref files, files.Length + 1);
+                files[files.Length - 1] = alias;
+            }
+            else alias = null;
+
             Array.Sort(files, StringComparer.Ordinal);
             groups.TryGetValue(key, out var group);
             foreach (string file in files)
@@ -150,7 +186,7 @@ namespace CookiesSounds
                 }
                 if (group == null)
                     groups.Add(key, group = new Group(key, categories.For(key)));
-                group.Add(file, weight, this);
+                group.Add(file == alias ? source : file, weight, this, index);
             }
         }
 
@@ -170,14 +206,14 @@ namespace CookiesSounds
         {
             while (pending.Count > 0)
             {
-                var variant = pending.Dequeue();
+                var sound = pending.Dequeue();
                 UnityWebRequest request = null;
                 UnityWebRequestAsyncOperation operation;
                 try
                 {
-                    request = UnityWebRequestMultimedia.GetAudioClip(new Uri(variant.Path).AbsoluteUri, AudioType.OGGVORBIS);
+                    request = UnityWebRequestMultimedia.GetAudioClip(new Uri(sound.Path).AbsoluteUri, AudioType.OGGVORBIS);
                     var handler = (DownloadHandlerAudioClip)request.downloadHandler;
-                    if (variant.Stream)
+                    if (sound.Stream)
                         handler.streamAudio = true;
                     else
                         handler.compressed = true;
@@ -186,8 +222,8 @@ namespace CookiesSounds
                 catch (Exception ex)
                 {
                     request?.Dispose();
-                    log.LogWarning($"Using original sound for {variant.Path}: {ex.Message}");
-                    variant.Path = null;
+                    log.LogWarning($"Using original sound for {sound.Path}: {ex.Message}");
+                    sound.Path = null;
                     continue;
                 }
                 using (request)
@@ -201,16 +237,16 @@ namespace CookiesSounds
                         clip = DownloadHandlerAudioClip.GetContent(request);
                         if (!clip || clip.samples <= 0 || clip.loadState == AudioDataLoadState.Failed)
                             throw new InvalidDataException("No playable audio.");
-                        clip.name = "CookiesSounds/" + Path.GetFileNameWithoutExtension(variant.Path);
-                        variant.Clip = clip;
+                        clip.name = "CookiesSounds/" + Path.GetFileNameWithoutExtension(sound.Path);
+                        sound.Clip = clip;
                         loaded++;
                     }
                     catch (Exception ex)
                     {
                         if (clip) UnityEngine.Object.Destroy(clip);
-                        log.LogWarning($"Using original sound for {variant.Path}: {ex.Message}");
+                        log.LogWarning($"Using original sound for {sound.Path}: {ex.Message}");
                     }
-                    if (!variant.Stream || !variant.Clip) variant.Path = null;
+                    if (!sound.Stream || !sound.Clip) sound.Path = null;
                 }
             }
         }

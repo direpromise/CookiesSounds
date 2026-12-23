@@ -18,8 +18,9 @@ I plan to add more music/SFX into this mod from all sorts of games & movies, if 
 - More Ship Eject (fired) Music. 😭
 - AND MUCH MORE!
 
-# 🎧 What's new in 2.2.1?
+# 🎧 What's new in 2.2.2?
 
+- A smaller download with the same sound quality & chances! 🎧
 - Ever wondered which sound just played?? Open **LethalConfig → CookiesSounds → Preview**, pick a sound and hit **Play next** to hear every version of it! 👀
 - Right-click and you'll hear the original scanner ping again! You can still add your own pings and toggle all **13 categories** in-game.
 - When someone opens a gift, everyone in earshot with CookiesSounds hears the same jingle! 🎁 Use the same pack, categories & chances. Missing a sound or joining late won't throw the next one off.
@@ -37,11 +38,11 @@ Uninstall the old **CookiesSounds** first! If you installed it manually, remove 
 
 CookiesSounds now loads its own audio! You can install it through your mod manager without having to set up CustomSounds, LCSoundTool or PizzaTowerEscapeMusic. For a manual install, merge the ZIP's `BepInEx` folder into your game folder with BepInEx 5 installed. Keep the `Sounds` folder next to the DLL.
 
-# 👇 Currently added 👇 [2.2.1]
+# 👇 Currently added 👇 [2.2.2]
 
 ⚠ LIST IS NOT FULLY UPDATED! DOWNLOAD THE MOD AND ENJOY DISCOVERING NEW SOUNDS EVERY PLAYTHROUGH!
 
-There are **351 audio files** in the pack now! I’m still sneaking new sounds in, so I’ll leave a few for you to find. 😳
+There are **351 sound choices** in the pack! Two recordings do double duty, so you only download **349 files**. I’m still sneaking new sounds in, so I’ll leave a few for you to find. 😳
 
 # 🎵 Ambiance Music1:
 

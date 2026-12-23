@@ -135,6 +135,11 @@ namespace CookiesSounds
             foreach (string file in files)
             {
                 string label = Path.GetFileNameWithoutExtension(file);
+                // Ignore the two retired files if a manual upgrade left them on disk.
+                if (key == "Scan" &&
+                    (label.Equals("rt_scanner_signal_01", StringComparison.OrdinalIgnoreCase) ||
+                     label.Equals("High Pitched rt_scanner_signal_01", StringComparison.OrdinalIgnoreCase)))
+                    continue;
                 int weight = 1;
                 int dash = label.LastIndexOf('-');
                 if (key != "Scan" && dash >= 0 &&

@@ -14,7 +14,7 @@ namespace CookiesSounds
     public sealed class Plugin : BaseUnityPlugin
     {
         private const string Guid = "ChocolateCookies.CookiesSounds";
-        internal const string Version = "2.2.0";
+        internal const string Version = "2.2.1";
         private readonly Harmony harmony = new Harmony(Guid);
         internal static Plugin Instance;
         internal SoundBank Bank;
@@ -38,7 +38,7 @@ namespace CookiesSounds
             Chance = Percent("Sound effects", "Pack chance (%)", 100,
                 "Chance to roll the weighted pack on each cue. Some groups include the original recording.");
             ScanChance = Percent("Sound effects", "Custom scan chance (%)", 50,
-                "Chance of a custom scanner ping. Scanning is local and never advances other sound rolls.");
+                "Chance of a custom ping when you add Ogg Vorbis files to the ogg folder. Leave it empty for the original ping.");
             ScanVolume = Percent("Sound effects", "Custom scan volume (%)", 100,
                 "Adjust replacement scanner pings independently, after the one-shot volume.");
             Volume = Percent("Sound effects", "One-shot volume (%)", 100,

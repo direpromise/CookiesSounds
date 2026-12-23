@@ -21,7 +21,7 @@ namespace CookiesSounds
             }
 
             Add("Gift openings", "Custom opening sounds for ordinary and golden gifts.", "OpenBox");
-            Add("Scanner", "Custom local scanner pings.", "Scan");
+            Add("Scanner", "Use your own scanner pings from the ogg folder. Without clips, you hear the original ping.", "Scan");
             Add("Item drops", "Sounds made when dropping scrap and tools.", "Drop");
             Add("Creatures and traps", "Enemy calls, attacks, turrets and traps.",
                 "Found1", "Frighten1", "Frighten3", "growl", "PhoneScream", "PuffSFX", "Roar",

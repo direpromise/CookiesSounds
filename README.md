@@ -18,24 +18,30 @@ I plan to add more music/SFX into this mod from all sorts of games & movies, if 
 - More Ship Eject (fired) Music. 😭
 - AND MUCH MORE!
 
-# 🎧 What's new in 2.2.0?
+# 🎧 What's new in 2.2.1?
 
 - Ever wondered which sound just played?? Open **LethalConfig → CookiesSounds → Preview**, pick a sound and hit **Play next** to hear every version of it! 👀
-- Want the COD Zombies jingles but hate the scanner sounds? You can turn any of the **13 categories** on or off and adjust the chances & volume in-game.
+- Right-click and you'll hear the original scanner ping again! You can still add your own pings and toggle all **13 categories** in-game.
 - When someone opens a gift, everyone in earshot with CookiesSounds hears the same jingle! 🎁 Use the same pack, categories & chances. Missing a sound or joining late won't throw the next one off.
-- Each shared sound rolls once per object per round. Your own scanner pings still roll every time, and menu music stays local. You can join vanilla lobbies just fine!
+- Each shared sound rolls once per object per round. Menu music stays local. You can join vanilla lobbies just fine!
+
+## 📡 Want your own scanner sound?
+
+Drop your `.ogg` files (Ogg Vorbis) in the `ogg` folder next to `CookiesSounds.dll` and restart the game. Give them a new name like `MyPing.ogg` so they don't get mistaken for the old bundled pings.
+
+Open **LethalConfig → CookiesSounds → Sound effects** and set **Custom scan chance (%)**. It's 50% when clips are installed. Set it to **100%** to hear them every time or **0%** to go back to vanilla. Try them out under **Preview → Scanner ping → Play next**!
 
 ## ⚠️ Updating from 1.x?
 
 Uninstall the old **CookiesSounds** first! If you installed it manually, remove the old `[cookie]` sound folders that came with it so you don't hear everything twice. Leave your other sound packs alone.
 
-CookiesSounds now loads its own audio! You can install it through your mod manager without having to set up CustomSounds, LCSoundTool or PizzaTowerEscapeMusic. For a manual install, merge the ZIP's `BepInEx` folder into your game folder with BepInEx 5 installed. Keep `Sounds` & `ogg` next to the DLL.
+CookiesSounds now loads its own audio! You can install it through your mod manager without having to set up CustomSounds, LCSoundTool or PizzaTowerEscapeMusic. For a manual install, merge the ZIP's `BepInEx` folder into your game folder with BepInEx 5 installed. Keep the `Sounds` folder next to the DLL.
 
-# 👇 Currently added 👇 [2.2.0]
+# 👇 Currently added 👇 [2.2.1]
 
 ⚠ LIST IS NOT FULLY UPDATED! DOWNLOAD THE MOD AND ENJOY DISCOVERING NEW SOUNDS EVERY PLAYTHROUGH!
 
-There are **353 audio files** in the pack now! I’m still sneaking new sounds in, so I’ll leave a few for you to find. 😳
+There are **351 audio files** in the pack now! I’m still sneaking new sounds in, so I’ll leave a few for you to find. 😳
 
 # 🎵 Ambiance Music1:
 

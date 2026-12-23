@@ -24,14 +24,19 @@ foreach ($file in 'manifest.json', 'README.md', 'icon.png') { $entries[$file] = 
 if (Test-Path -LiteralPath "$source/LICENSE") { $entries['LICENSE'] = "$source/LICENSE" }
 $prefix = "BepInEx/plugins/$name"
 $entries["$prefix/$name.dll"] = "$source/$name.dll"
-foreach ($folder in 'Sounds', 'ogg') {
-    $files = @(Get-ChildItem -LiteralPath "$source/$folder" -File -Recurse -Filter '*.ogg' | Sort-Object FullName)
-    if (!$files.Count) { throw "No clips in $folder." }
-    foreach ($file in $files) {
-        $relative = [IO.Path]::GetRelativePath($source, $file.FullName).Replace('\', '/')
-        if ($relative -cnotmatch '^(Sounds/[^/]+|ogg)/[^/]+\.ogg$') { throw "Unexpected audio path $relative" }
-        $entries["$prefix/$relative"] = $file.FullName
+$files = @(Get-ChildItem -LiteralPath "$source/Sounds" -File -Recurse -Filter '*.ogg' | Sort-Object FullName)
+if (!$files.Count) { throw 'No clips in Sounds.' }
+foreach ($file in $files) {
+    $relative = [IO.Path]::GetRelativePath($source, $file.FullName).Replace('\', '/')
+    if ($relative -cnotmatch '^Sounds/[^/]+/[^/]+\.ogg$') { throw "Unexpected audio path $relative" }
+    $entries["$prefix/$relative"] = $file.FullName
+}
+$entries["$prefix/ogg/README.txt"] = "$source/ogg/README.txt"
+foreach ($clip in (Get-ChildItem -LiteralPath "$source/ogg" -File -Filter '*.ogg' | Sort-Object Name)) {
+    if ($clip.Name -in 'rt_scanner_signal_01.ogg', 'High Pitched rt_scanner_signal_01.ogg') {
+        throw "Removed scanner clip found in the release folder: $($clip.Name)"
     }
+    $entries["$prefix/ogg/$($clip.Name)"] = $clip.FullName
 }
 foreach ($path in $entries.Values) {
     $file = Get-Item -LiteralPath $path -Force

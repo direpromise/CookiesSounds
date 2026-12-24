@@ -14,7 +14,7 @@ namespace CookiesSounds
     public sealed class Plugin : BaseUnityPlugin
     {
         private const string Guid = "ChocolateCookies.CookiesSounds";
-        internal const string Version = "2.2.2";
+        internal const string Version = "2.2.3";
         private readonly Harmony harmony = new Harmony(Guid);
         internal static Plugin Instance;
         internal SoundBank Bank;

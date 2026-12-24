@@ -1,8 +1,8 @@
 {
   "name": "CookiesSounds",
-  "version_number": "2.2.2",
+  "version_number": "2.2.3",
   "website_url": "https://discord.gg/7r7RBpybVK",
-  "description": "[v81] 351 weighted sound choices, 13 categories and in-game previews. Client-side with synced jingles and the original scanner ping by default.",
+  "description": "🍪 [v81] Adds a TON of randomized music & sound effects while respecting the original game sounds! 🍪",
   "dependencies": [
     "BepInEx-BepInExPack-5.4.2305",
     "AinaVT-LethalConfig-1.4.6"

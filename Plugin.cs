@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using BepInEx;
 using BepInEx.Configuration;
+using BepInEx.Logging;
 using CookiesShared;
 using HarmonyLib;
 using UnityEngine;
@@ -14,9 +15,31 @@ namespace CookiesSounds
     public sealed class Plugin : BaseUnityPlugin
     {
         private const string Guid = "ChocolateCookies.CookiesSounds";
-        internal const string Version = "2.2.5";
-        private readonly Harmony harmony = new Harmony(Guid);
-        internal static Plugin Instance;
+        internal const string Version = "2.2.6";
+        // BepInEx owns the plugin object. Only use it to collect startup data.
+        private void Awake()
+        {
+            var config = Config;
+            var logger = Logger;
+            var location = Info.Location;
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded += CreatePlayer;
+
+            void CreatePlayer(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
+            {
+                UnityEngine.SceneManagement.SceneManager.sceneLoaded -= CreatePlayer;
+                var root = new GameObject("CookiesSounds playback");
+                UnityEngine.Object.DontDestroyOnLoad(root);
+                root.AddComponent<SoundPlayer>().Initialize(config, logger, location);
+            }
+        }
+    }
+
+    // Only this mod-owned object hosts the audio sources, loaders and timers.
+    internal sealed class SoundPlayer : MonoBehaviour
+    {
+        private readonly Harmony harmony = new Harmony("ChocolateCookies.CookiesSounds");
+        internal static SoundPlayer Instance;
+        internal ConfigFile Config { get; private set; }
         internal SoundBank Bank;
         internal ConfigEntry<bool> Effects, Music;
         internal ConfigEntry<int> Chance, ScanChance, ScanVolume, Volume, EscapeVolume;
@@ -30,9 +53,9 @@ namespace CookiesSounds
         private ConfigEntry<int> Percent(string section, string name, int value, string description) =>
             Config.Bind(section, name, value, new ConfigDescription(description, new AcceptableValueRange<int>(0, 100)));
 
-        private void Awake()
+        internal void Initialize(ConfigFile config, ManualLogSource Logger, string location)
         {
-            StartCoroutine(PluginStartup.KeepThroughSplash());
+            Config = config;
             Effects = Config.Bind("Sound effects", "Enable sound effects", true,
                 "Use the weighted sound pack. For matching rolls, use the same files and chances as your friends.");
             Chance = Percent("Sound effects", "Pack chance (%)", 100,
@@ -56,7 +79,7 @@ namespace CookiesSounds
             try
             {
                 Instance = this;
-                Bank = new SoundBank(Path.GetDirectoryName(Info.Location), Logger, streaming.Value, categories);
+                Bank = new SoundBank(Path.GetDirectoryName(location), Logger, streaming.Value, categories);
                 preview = new SoundPreview(this, Logger);
                 soundtrack = gameObject.AddComponent<AudioSource>();
                 soundtrack.playOnAwake = false;
@@ -67,7 +90,7 @@ namespace CookiesSounds
             catch (Exception ex)
             {
                 Logger.LogError("Cannot initialize the sound pack. " + ex);
-                harmony.UnpatchSelf();
+                Destroy(gameObject);
             }
         }
 

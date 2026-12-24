@@ -20,7 +20,7 @@ namespace CookiesSounds
 {
     internal sealed class SoundPreview
     {
-        private readonly Plugin plugin;
+        private readonly SoundPlayer plugin;
         private readonly ManualLogSource log;
         private readonly Dictionary<string, SoundBank.Group> choices = new Dictionary<string, SoundBank.Group>();
         private SoundBank.Group current;
@@ -30,7 +30,7 @@ namespace CookiesSounds
         private AudioClip temporary;
         internal AudioSource Source { get; private set; }
 
-        internal SoundPreview(Plugin plugin, ManualLogSource log)
+        internal SoundPreview(SoundPlayer plugin, ManualLogSource log)
         {
             this.plugin = plugin;
             this.log = log;

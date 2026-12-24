@@ -33,7 +33,7 @@ namespace CookiesSounds
             }
         }
 
-        private static AudioClip Choose(Plugin plugin, AudioSource source, SoundBank.Group group)
+        private static AudioClip Choose(SoundPlayer plugin, AudioSource source, SoundBank.Group group)
         {
             if (!group.Enabled.Value || !(group.Music ? plugin.Music.Value : plugin.Effects.Value))
                 return null;
@@ -54,7 +54,7 @@ namespace CookiesSounds
             new Type[] { typeof(AudioClip), typeof(float) })]
         private static void OneShot(AudioSource __instance, ref AudioClip __0, ref float __1)
         {
-            var plugin = Plugin.Instance;
+            var plugin = SoundPlayer.Instance;
             if (plugin == null || !__0 || !__instance)
                 return;
             var group = plugin.Bank.Resolve(__0);
@@ -75,7 +75,7 @@ namespace CookiesSounds
         [HarmonyPrefix, HarmonyPatch(typeof(AudioSource), nameof(AudioSource.Play), new Type[] { })]
         private static void PlayMusic(AudioSource __instance)
         {
-            var plugin = Plugin.Instance;
+            var plugin = SoundPlayer.Instance;
             if (plugin == null || !__instance || ReferenceEquals(__instance, plugin.PreviewSource))
                 return;
             var assigned = __instance.clip;
@@ -107,7 +107,7 @@ namespace CookiesSounds
         private static void OnApparatusTaken(LungProp __instance)
         {
             if (__instance.isLungDocked && __instance.IsSpawned)
-                Plugin.Instance.PlayTrack("Apparatus", __instance.NetworkObjectId);
+                SoundPlayer.Instance?.PlayTrack("Apparatus", __instance.NetworkObjectId);
         }
     }
 }

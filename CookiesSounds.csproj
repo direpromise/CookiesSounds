@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <Import Project="Shared\Cookies.props" />
   <PropertyGroup>
-    <Version>2.2.4</Version>
+    <Version>2.2.5</Version>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Plugin.cs;SoundBank.cs;Playback.cs;SoundCategories.cs;SoundPreview.cs" />

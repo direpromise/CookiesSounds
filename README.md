@@ -38,7 +38,7 @@ Uninstall the old **CookiesSounds** first! If you installed it manually, remove 
 
 CookiesSounds now loads its own audio! You can install it through your mod manager without having to set up CustomSounds, LCSoundTool or PizzaTowerEscapeMusic. For a manual install, merge the ZIP's `BepInEx` folder into your game folder with BepInEx 5 installed. Keep the `Sounds` folder next to the DLL.
 
-# 👇 Currently added 👇 [2.2.4]
+# 👇 Currently added 👇 [2.2.5]
 
 ⚠ LIST IS NOT FULLY UPDATED! DOWNLOAD THE MOD AND ENJOY DISCOVERING NEW SOUNDS EVERY PLAYTHROUGH!
 

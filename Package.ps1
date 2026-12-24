@@ -145,7 +145,7 @@ $metadata = @(
     'repository = "https://thunderstore.io"'
     'communities = ["lethal-company"]'
     '[publish.categories]'
-    'lethal-company = ["mods", "clientside", "audio"]'
+    'lethal-company = ["mods", "clientside", "audio", "ai-generated"]'
 )
 Set-Content -LiteralPath "$out/thunderstore.toml" -Value $metadata -Encoding utf8NoBOM
 Write-Host "Created $path with $($entries.Count) files."

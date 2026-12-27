@@ -18,6 +18,14 @@ I plan to add more music/SFX into this mod from all sorts of games & movies, if 
 - More Ship Eject (fired) Music. 😭
 - AND MUCH MORE!
 
+## 🎧 Did that clown horn just talk??
+
+Sound on! Click a picture to listen. 🔊
+
+| [🤡 Clown Horn](https://raw.githubusercontent.com/direpromise/CookiesSounds/main/media/horn.mp4) | [🎁 Happy Birthday!](https://raw.githubusercontent.com/direpromise/CookiesSounds/main/media/gift.mp4) |
+| :---: | :---: |
+| [![A clown horn in the ship playing a rare voice line](https://raw.githubusercontent.com/direpromise/CookiesSounds/main/media/horn.jpg)](https://raw.githubusercontent.com/direpromise/CookiesSounds/main/media/horn.mp4) | [![Opening a gift box with a surprise birthday greeting](https://raw.githubusercontent.com/direpromise/CookiesSounds/main/media/gift.jpg)](https://raw.githubusercontent.com/direpromise/CookiesSounds/main/media/gift.mp4) |
+
 # 🎧 Heard one you don't like??
 
 Open **LethalConfig → CookiesSounds → Preview → Browse recordings**. Search by sound or filename, hit **Play**, then **Block** to skip just that recording! Check **Blocked only** to bring it back.

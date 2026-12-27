@@ -127,6 +127,18 @@ function Get-OggCompressionLevel([string]$path, [IO.Compression.CompressionLevel
 $compression = if ([Enum]::GetNames([IO.Compression.CompressionLevel]) -contains 'SmallestSize') { [IO.Compression.CompressionLevel]::SmallestSize } else { [IO.Compression.CompressionLevel]::Optimal }
 $out = Join-Path $source 'dist'
 [IO.Directory]::CreateDirectory($out) | Out-Null
+# Thunderstore supports animated images but not GitHub's native attachment player.
+# Link the two previews to the public players, never to the expiring video URLs.
+$readme = [IO.File]::ReadAllText($entries['README.md'])
+$players = 'https://github.com/direpromise/CookiesSounds#-did-that-clown-horn-just-talk'
+$poster = '(\]\(https://raw\.githubusercontent\.com/direpromise/CookiesSounds/main/media/(?:horn|gift)\.webp\)\])\(https://github\.com/user-attachments/assets/[\da-f-]{36}\)'
+$storeReadme = $readme -creplace $poster, ('$1(' + $players + ')')
+if ($storeReadme -cne $readme) {
+    $storeReadme = $storeReadme.Replace('Turn the sound on for these two! 🔊', 'Click either clip to watch both videos with sound on GitHub! 🔊')
+}
+$entries['README.md'] = Join-Path $out 'README.md'
+[IO.File]::WriteAllText($entries['README.md'], $storeReadme, [Text.UTF8Encoding]::new($false))
+
 $path = Join-Path $out "ChocolateCookies-$name-$version.zip"
 $stage = Join-Path $out ([IO.Path]::GetRandomFileName())
 try {
@@ -162,7 +174,7 @@ $metadata = @(
     }
     '[build]'
     'icon = "../icon.png"'
-    'readme = "../README.md"'
+    'readme = "./README.md"'
     'outdir = "./build"'
     foreach ($entry in $entries.GetEnumerator()) {
         if ($entry.Key -in 'manifest.json', 'README.md', 'icon.png') { continue }

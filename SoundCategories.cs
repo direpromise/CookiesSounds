@@ -46,6 +46,11 @@ namespace CookiesSounds
             Add("Departure music", "Extra soundtrack during the ship departure alert.", "Escape");
         }
 
+        internal static bool Personal(string key) =>
+            key.StartsWith("Mic", StringComparison.Ordinal) || key == "Breathing" ||
+            key == "CriticalInjuryWithCrack" || key == "DieFromFallDamageSFX1" || key == "ExplodeHead" ||
+            key == "ReleaseHelmetGas" || key == "ReleaseHelmetGas2" || key == "VoiceCry" || key == "VoiceCry2";
+
         internal ConfigEntry<bool> For(string key)
         {
             if (key.StartsWith("Drop", StringComparison.Ordinal)) key = "Drop";

@@ -15,7 +15,7 @@ namespace CookiesSounds
     public sealed class Plugin : BaseUnityPlugin
     {
         private const string Guid = "ChocolateCookies.CookiesSounds";
-        internal const string Version = "2.2.7";
+        internal const string Version = "2.2.8";
         // BepInEx owns the plugin object. Only use it to collect startup data.
         private void Awake()
         {
@@ -29,8 +29,16 @@ namespace CookiesSounds
                 UnityEngine.SceneManagement.SceneManager.sceneLoaded -= CreatePlayer;
                 if (SoundPlayer.Instance) return;
                 var root = new GameObject("CookiesSounds playback");
-                UnityEngine.Object.DontDestroyOnLoad(root);
-                root.AddComponent<SoundPlayer>().Initialize(config, logger, location);
+                try
+                {
+                    UnityEngine.Object.DontDestroyOnLoad(root);
+                    root.AddComponent<SoundPlayer>().Initialize(config, logger, location);
+                }
+                catch (Exception error)
+                {
+                    UnityEngine.Object.Destroy(root);
+                    logger.LogError("CookiesSounds initialization failed. " + error);
+                }
             }
         }
     }
@@ -49,6 +57,7 @@ namespace CookiesSounds
         private ConfigEntry<bool> activeTrack;
         private AudioSource soundtrack;
         private bool alert;
+        private float nextAlertCheck;
         private float lastTrackVolume;
 
         private ConfigEntry<int> Percent(string section, string name, int value, string description) =>
@@ -73,14 +82,19 @@ namespace CookiesSounds
                 "Local music for apparatus removal and ship departure. Set to zero to turn it off.");
             var streaming = Config.Bind("Music", "Stream solo tracks", true,
                 "Use less memory for single-source tracks. Disable if another mod plays duplicate tracks. Restart to apply.");
+            var lowLoad = Config.Bind("Performance", "Performance mode", false,
+                "Limit background sound loading to two simultaneous files and stream solo music on next launch.");
+            var blacklist = Config.Bind("Library", "Blocked recordings", "",
+                "Local choices from the sound blacklist. Entries are group/recording separated by |. Changes apply on the next play.");
             var controls = new List<ConfigEntryBase> { Effects, Chance, ScanChance, ScanVolume, Volume, Music, EscapeVolume };
             var categories = new SoundCategories(Config, controls);
             ModMenu.RegisterWithRestart(Logger, "Choose sound categories and preview clips locally. Shared cues use the host's round seed.",
-                streaming, controls.ToArray());
+                new[] { streaming, lowLoad }, controls.ToArray());
             try
             {
                 Instance = this;
-                Bank = new SoundBank(Path.GetDirectoryName(location), Logger, streaming.Value, categories);
+                Bank = new SoundBank(Path.GetDirectoryName(location), Logger, streaming.Value || lowLoad.Value, categories);
+                Bank.Configure(blacklist, lowLoad.Value);
                 preview = new SoundPreview(this, Logger);
                 soundtrack = gameObject.AddComponent<AudioSource>();
                 soundtrack.playOnAwake = false;
@@ -105,6 +119,8 @@ namespace CookiesSounds
         internal void ResetPlayback()
         {
             alert = false;
+            nextAlertCheck = 0;
+            ClientRuntime.ResetWarnings();
             activeTrack = null;
             preview?.Stop();
             if (soundtrack)
@@ -137,9 +153,13 @@ namespace CookiesSounds
 
         private void Update()
         {
-            if (!soundtrack)
-                return;
-
+            if (!soundtrack) return;
+            // Volumes and death still update immediately while music is audible.
+            if (!soundtrack.isPlaying)
+            {
+                if (Time.unscaledTime < nextAlertCheck) return;
+                nextAlertCheck = Time.unscaledTime + .1f;
+            }
             var round = StartOfRound.Instance;
             var player = ClientRuntime.Local;
             bool active = round && player && Music.Value && !round.inShipPhase && !round.shipIsLeaving;

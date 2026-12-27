@@ -15,7 +15,8 @@ namespace CookiesSounds
     {
         internal sealed class Recording
         {
-            internal string Path;
+            internal string Path, Id, Cue, Title;
+            internal bool Blocked;
             internal AudioClip Clip;
             internal bool Stream;
         }
@@ -32,7 +33,7 @@ namespace CookiesSounds
             private readonly ulong family, chanceKey;
             private readonly bool singleSource;
             private int total;
-            internal readonly bool Scan, Music;
+            internal readonly bool Scan, Music, Personal;
 
             internal readonly ConfigEntry<bool> Enabled;
 
@@ -41,6 +42,7 @@ namespace CookiesSounds
                 Enabled = enabled;
                 Scan = key == "Scan";
                 Music = Playback.IsMusic(key);
+                Personal = SoundCategories.Personal(key);
                 // Unity allows only one concurrent voice per streamed clip. Keep
                 // shared effects (including long ones) and spatial sources overlap-safe.
                 singleSource = key == "Escape" || key == "Apparatus" || key == "Menu1" ||
@@ -61,6 +63,13 @@ namespace CookiesSounds
                 if (!index.TryGetValue(path, out var sound))
                 {
                     sound = new Recording { Path = path, Stream = singleSource && bank.streamTracks };
+                    sound.Cue = System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(path));
+                    if (sound.Cue == "ogg") sound.Cue = "Scan";
+                    sound.Title = System.IO.Path.GetFileNameWithoutExtension(path);
+                    sound.Id = sound.Cue + "/" + sound.Title;
+                    int suffix = sound.Title.LastIndexOf('-');
+                    if (sound.Cue != "Scan" && suffix > 0) sound.Title = sound.Title.Substring(0, suffix);
+                    bank.Library.Add(sound);
                     index.Add(path, sound);
                     bank.pending.Enqueue(sound);
                 }
@@ -75,7 +84,11 @@ namespace CookiesSounds
                 int roll = VariantRoll.Pick(seed, id, family, play, total);
                 for (int i = 0; i < variants.Count; i++)
                     if (roll < variants[i].UpperBound)
-                        return variants[i].Sound.Clip;
+                    {
+                        // Never reroll a blocked selection. Other clients and future cues keep the same weights.
+                        var recording = variants[i].Sound;
+                        return recording.Blocked ? null : recording.Clip;
+                    }
                 return null;
             }
 
@@ -112,6 +125,37 @@ namespace CookiesSounds
         private readonly ConditionalWeakTable<AudioClip, Group> lookup = new ConditionalWeakTable<AudioClip, Group>();
         private readonly Queue<Recording> pending = new Queue<Recording>();
         private readonly ManualLogSource log;
+        internal readonly List<Recording> Library = new List<Recording>();
+        private ConfigEntry<string> blacklist;
+        private readonly HashSet<string> blocked = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private bool lowLoad;
+        internal void Configure(ConfigEntry<string> entry, bool performance)
+        {
+            lowLoad = performance;
+            if (blacklist != null) blacklist.SettingChanged -= ReloadBlocked;
+            blacklist = entry;
+            blacklist.SettingChanged += ReloadBlocked;
+            ReloadBlocked(null, EventArgs.Empty);
+        }
+
+        private void ReloadBlocked(object sender, EventArgs args)
+        {
+            blocked.Clear();
+            foreach (var name in (blacklist.Value ?? "").Split('|'))
+                if (!string.IsNullOrWhiteSpace(name)) blocked.Add(name.Trim());
+            foreach (var r in Library) r.Blocked = blocked.Contains(r.Id);
+        }
+
+        internal void Toggle(Recording r)
+        {
+            r.Blocked = !r.Blocked;
+            if (r.Blocked) blocked.Add(r.Id);
+            else blocked.Remove(r.Id);
+            var names = new List<string>(blocked);
+            names.Sort(StringComparer.Ordinal);
+            blacklist.Value = string.Join("|", names);
+        }
+
         private int loaded;
         private readonly bool streamTracks;
 
@@ -195,7 +239,7 @@ namespace CookiesSounds
         internal IEnumerator Load(MonoBehaviour owner)
         {
             int count = pending.Count;
-            var tasks = new Coroutine[Math.Min(6, count)];
+            var tasks = new Coroutine[Math.Min(lowLoad ? 2 : 6, count)];
             for (int i = 0; i < tasks.Length; i++)
                 tasks[i] = owner.StartCoroutine(LoadWorker());
             foreach (var task in tasks)
@@ -269,10 +313,14 @@ namespace CookiesSounds
 
         internal void Release()
         {
+            if (blacklist != null) blacklist.SettingChanged -= ReloadBlocked;
+            blacklist = null;
             foreach (var group in groups.Values)
                 group.Release();
             pending.Clear();
             groups.Clear();
+            Library.Clear();
+            blocked.Clear();
         }
     }
 }

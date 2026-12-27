@@ -11,7 +11,13 @@ namespace CookiesSounds
     {
         private static ConditionalWeakTable<AudioSource, SourceClips> Sources = new ConditionalWeakTable<AudioSource, SourceClips>();
         private static int generation;
-        internal static void InvalidateEmitters() => generation++;
+        internal static void InvalidateEmitters()
+        {
+            generation++;
+            mixed.RemoveWhere(Destroyed);
+        }
+
+        private static bool Destroyed(AudioSource source) => !source;
 
         internal static void Reset()
         {
@@ -53,14 +59,15 @@ namespace CookiesSounds
         private sealed class SourceClips
         {
             internal AudioClip Original, Mix;
-            private Transform transform, parent;
+            private Transform transform, parent, root;
+            internal GameNetcodeStuff.PlayerControllerB Actor;
             private NetworkObject emitter;
             private int revision = -1;
 
             // Resolve once per source and invalidate when a pooled source moves.
             internal ulong EmitterId(AudioSource source)
             {
-                if (!transform || revision != generation || parent != transform.parent ||
+                if (!transform || revision != generation || parent != transform.parent || root != transform.root ||
                     (!ReferenceEquals(emitter, null) && (!emitter || !transform.IsChildOf(emitter.transform))))
                     Bind(source);
                 return emitter && emitter.IsSpawned ? emitter.NetworkObjectId : 0;
@@ -70,7 +77,9 @@ namespace CookiesSounds
             {
                 transform = source.transform;
                 parent = transform.parent;
+                root = transform.root;
                 emitter = source.GetComponentInParent<NetworkObject>();
+                Actor = emitter ? emitter.GetComponent<GameNetcodeStuff.PlayerControllerB>() : null;
                 revision = generation;
             }
         }
@@ -108,31 +117,44 @@ namespace CookiesSounds
                 if (!Sources.TryGetValue(source, out var binding))
                     Sources.Add(source, binding = new SourceClips());
                 id = binding.EmitterId(source);
+                if (group.Personal && (!binding.Actor || binding.Actor != ClientRuntime.Local)) return null;
+                if (group.Scan && !ClientRuntime.InGameplay(ClientRuntime.Local)) return null;
             }
+            else if (group.Personal || group.Scan) return null;
             return group.Roll(seed, id, group.Scan ? scanNumber++ : 0, chance);
         }
 
         private static void OneShot(AudioSource __instance, ref AudioClip __0, ref float __1)
         {
-            var plugin = SoundPlayer.Instance;
-            if (!plugin || plugin.Bank == null || !__0 || !__instance)
-                return;
-            var group = plugin.Bank.Resolve(__0);
-            if (group == null)
-                return;
-            var replacement = Choose(plugin, __instance, group);
-            if (replacement)
+            try
             {
-                __0 = replacement;
-                __1 *= plugin.Volume.Value / 100f;
-                if (group.Scan)
-                    __1 *= plugin.ScanVolume.Value / 100f;
+                var plugin = SoundPlayer.Instance;
+                if (!plugin || plugin.Bank == null || !__0 || !__instance)
+                    return;
+                var group = plugin.Bank.Resolve(__0);
+                if (group == null)
+                    return;
+                var replacement = Choose(plugin, __instance, group);
+                if (replacement)
+                {
+                    float gain = plugin.Volume.Value / 100f;
+                    if (group.Scan) gain *= plugin.ScanVolume.Value / 100f;
+                    __0 = replacement;
+                    __1 *= gain;
+                }
             }
+            catch (Exception e) { ClientRuntime.WarnOnce("Keeping original one-shot audio.", e); }
         }
 
         // Keep one original per source. If the game has assigned a different clip,
         // let the new assignment win even when the previous mix is still cached.
         private static void PlayMusic(AudioSource __instance)
+        {
+            try { Mix(__instance); }
+            catch (Exception e) { ClientRuntime.WarnOnce("Keeping original music.", e); }
+        }
+
+        private static void Mix(AudioSource __instance)
         {
             var plugin = SoundPlayer.Instance;
             if (!plugin || plugin.Bank == null || !__instance || ReferenceEquals(__instance, plugin.PreviewSource))
@@ -167,8 +189,10 @@ namespace CookiesSounds
         private static void OnApparatusTaken(LungProp __instance)
         {
             var player = SoundPlayer.Instance;
-            if (player && __instance && __instance.isLungDocked && __instance.IsSpawned)
-                player.PlayTrack("Apparatus", __instance.NetworkObjectId);
+            if (!player || !__instance || !__instance.isLungDocked || !__instance.IsSpawned ||
+                !__instance.IsOwner || !ClientRuntime.InGameplay(__instance.playerHeldBy)) return;
+            try { player.PlayTrack("Apparatus", __instance.NetworkObjectId); }
+            catch (Exception e) { ClientRuntime.WarnOnce("Skipping apparatus soundtrack.", e); }
         }
     }
 }

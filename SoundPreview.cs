@@ -29,6 +29,8 @@ namespace CookiesSounds
         private UnityWebRequest request;
         private AudioClip temporary;
         internal AudioSource Source { get; private set; }
+        private List<CollectionPanel.Entry> entries;
+        private Func<int> previewVolume;
 
         internal SoundPreview(SoundPlayer plugin, ManualLogSource log)
         {
@@ -55,6 +57,9 @@ namespace CookiesSounds
                     new ConfigDescription("Only affects previews. Each sample lasts up to eight seconds.",
                         new AcceptableValueRange<int>(0, 100)));
                 AddControls(cue, volume);
+                ModMenu.Button(log, "Preview", "Individual sound blacklist",
+                    "Listen to each clip and block it locally. Selections save immediately. A muted roll keeps the original game sound.",
+                    "Browse recordings", Library);
                 SceneManager.activeSceneChanged += OnSceneChanged;
             }
             catch (Exception ex)
@@ -83,18 +88,49 @@ namespace CookiesSounds
         {
             var dropdown = new TextDropDownConfigItem(cue, false);
             var slider = new IntSliderConfigItem(volume, false);
+            // Unity InputSystem scans fields on compiler-generated closures even when
+            // LethalConfig is absent. Keep optional types confined to this method.
+            object stagedCue = dropdown, stagedVolume = slider;
             var pending = AccessTools.Property(typeof(BaseConfigItem), "CurrentBoxedValue");
+            previewVolume = () => pending?.GetValue(stagedVolume) is int currentLevel ? currentLevel : volume.Value;
             LethalConfigManager.AddConfigItem(dropdown);
             LethalConfigManager.AddConfigItem(slider);
             LethalConfigManager.AddConfigItem(new GenericButtonConfigItem("Preview", "Hear a sample",
                 "Play one recording locally. Click again for the next variant.", "Play next", () =>
                 {
-                    var name = pending?.GetValue(dropdown) as string ?? cue.Value;
-                    var level = pending?.GetValue(slider) is int v ? v : volume.Value;
+                    var name = pending?.GetValue(stagedCue) as string ?? cue.Value;
+                var level = previewVolume();
                     Play(name, level);
                 }));
             LethalConfigManager.AddConfigItem(new GenericButtonConfigItem("Preview", "Stop sample",
                 "Stop only the preview.", "Stop", Stop));
+        }
+
+        private void Library()
+        {
+            if (entries != null)
+            {
+                CollectionPanel.Open("CookiesSounds   /   Recordings", entries, Stop);
+                return;
+            }
+            var labels = new Dictionary<string, string>(StringComparer.Ordinal);
+            entries = new List<CollectionPanel.Entry>(plugin.Bank.Library.Count);
+            foreach (var recording in plugin.Bank.Library)
+            {
+                if (!labels.TryGetValue(recording.Cue, out var label))
+                    labels[recording.Cue] = label = Label(recording.Cue);
+                entries.Add(new CollectionPanel.Entry
+                {
+                    Label = recording.Title,
+                    Group = label,
+                    Search = recording.Id + ".ogg",
+                    Hear = () => { Stop(); Listen(recording.Clip, recording.Stream ? recording.Path : null, previewVolume()); },
+                    Toggle = () => plugin.Bank.Toggle(recording),
+                    Blocked = () => recording.Blocked
+                });
+            }
+            entries.Sort((a,b) => a.Group == b.Group ? string.CompareOrdinal(a.Label,b.Label) : string.CompareOrdinal(a.Group,b.Group));
+            CollectionPanel.Open("CookiesSounds   /   Recordings", entries, Stop);
         }
 
         private void Play(string name, int volume)
@@ -107,9 +143,14 @@ namespace CookiesSounds
                 current = group;
             }
             var clip = group.NextSample(ref nextIndex, out var path);
-            if (!clip)
+            Listen(clip, path, volume);
+        }
+
+        private void Listen(AudioClip clip, string path, int volume)
+        {
+            if (!clip || volume <= 0)
             {
-                log.LogWarning("No loaded sample for " + name);
+                if (!clip) log.LogWarning("This sample is not loaded yet.");
                 return;
             }
             if (!Source)
@@ -137,7 +178,7 @@ namespace CookiesSounds
             catch (Exception ex)
             {
                 Stop();
-                log.LogWarning("Cannot preview " + name + ". " + ex.Message);
+                log.LogWarning("Cannot preview " + clip.name + ". " + ex.Message);
             }
         }
 
@@ -199,8 +240,13 @@ namespace CookiesSounds
 
         internal void Release()
         {
+            CollectionPanel.Dismiss();
             SceneManager.activeSceneChanged -= OnSceneChanged;
             Stop();
+            entries = null;
+            previewVolume = null;
+            choices.Clear();
+            current = null;
             if (Source) Object.Destroy(Source);
             Source = null;
         }

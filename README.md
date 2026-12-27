@@ -18,13 +18,21 @@ I plan to add more music/SFX into this mod from all sorts of games & movies, if 
 - More Ship Eject (fired) Music. 😭
 - AND MUCH MORE!
 
-# 🎧 What's new in 2.2.2?
+# 🎧 Heard one you don't like??
+
+Open **LethalConfig → CookiesSounds → Preview → Browse recordings**. Search by sound or filename, hit **Play**, then **Block** to skip just that recording! Check **Blocked only** to bring it back.
+
+Your choices save locally. A blocked roll leaves the original game sound alone. Your friends keep their own picks & the next roll stays in sync.
+
+**Performance mode** loads two files at a time & streams solo music. Restart the game after changing it.
+
+## 🎶 More sound options
 
 - A smaller download with the same sound quality & chances! 🎧
 - Ever wondered which sound just played?? Open **LethalConfig → CookiesSounds → Preview**, pick a sound and hit **Play next** to hear every version of it! 👀
 - Right-click and you'll hear the original scanner ping again! You can still add your own pings and toggle all **13 categories** in-game.
 - When someone opens a gift, everyone in earshot with CookiesSounds hears the same jingle! 🎁 Use the same pack, categories & chances. Missing a sound or joining late won't throw the next one off.
-- Each shared sound rolls once per object per round. Menu music stays local. You can join vanilla lobbies just fine!
+- Each shared sound rolls once per object per round. Menu music & preview sounds stay local. Blocking a clip keeps the vanilla sound for you. You can join vanilla lobbies just fine!
 
 ## 📡 Want your own scanner sound?
 
@@ -38,7 +46,7 @@ Uninstall the old **CookiesSounds** first! If you installed it manually, remove 
 
 CookiesSounds now loads its own audio! You can install it through your mod manager without having to set up CustomSounds, LCSoundTool or PizzaTowerEscapeMusic. For a manual install, merge the ZIP's `BepInEx` folder into your game folder with BepInEx 5 installed. Keep the `Sounds` folder next to the DLL.
 
-# 👇 Currently added 👇 [2.2.7]
+# 👇 Currently added 👇 [2.2.8]
 
 ⚠ LIST IS NOT FULLY UPDATED! DOWNLOAD THE MOD AND ENJOY DISCOVERING NEW SOUNDS EVERY PLAYTHROUGH!
 

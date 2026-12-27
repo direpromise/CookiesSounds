@@ -20,11 +20,11 @@ I plan to add more music/SFX into this mod from all sorts of games & movies, if 
 
 ## 🎧 Did that clown horn just talk??
 
-Sound on! Click a picture to listen. 🔊
+Turn the sound on for these two! 🔊
 
-| [🤡 Clown Horn](https://raw.githubusercontent.com/direpromise/CookiesSounds/main/media/horn.mp4) | [🎁 Happy Birthday!](https://raw.githubusercontent.com/direpromise/CookiesSounds/main/media/gift.mp4) |
+| 🤡 Clown Horn | 🎁 Happy Birthday! |
 | :---: | :---: |
-| [![A clown horn in the ship playing a rare voice line](https://raw.githubusercontent.com/direpromise/CookiesSounds/main/media/horn.jpg)](https://raw.githubusercontent.com/direpromise/CookiesSounds/main/media/horn.mp4) | [![Opening a gift box with a surprise birthday greeting](https://raw.githubusercontent.com/direpromise/CookiesSounds/main/media/gift.jpg)](https://raw.githubusercontent.com/direpromise/CookiesSounds/main/media/gift.mp4) |
+| [![A clown horn in the ship playing a rare voice line](https://raw.githubusercontent.com/direpromise/CookiesSounds/main/media/horn.webp)](https://github.com/user-attachments/assets/0e388786-c8d4-4a0d-95bb-cc2abc237f96) | [![Opening a gift box with a surprise birthday greeting](https://raw.githubusercontent.com/direpromise/CookiesSounds/main/media/gift.webp)](https://github.com/user-attachments/assets/052dc8d6-9ac4-4b97-9367-39d45c75c035) |
 
 # 🎧 Heard one you don't like??
 

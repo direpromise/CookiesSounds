@@ -100,7 +100,7 @@ namespace CookiesSounds
         private void Play(string name, int volume)
         {
             Stop();
-            if (volume <= 0 || !choices.TryGetValue(name, out var group)) return;
+            if (!plugin || string.IsNullOrEmpty(name) || volume <= 0 || !choices.TryGetValue(name, out var group)) return;
             if (group != current)
             {
                 nextIndex = 0;
@@ -167,6 +167,7 @@ namespace CookiesSounds
 
         private void StartSample(AudioClip clip)
         {
+            if (!plugin || !Source || !clip) return;
             Source.clip = clip;
             Source.Play();
             timer = plugin.StartCoroutine(EndSample(Mathf.Min(8f, clip.length + .1f)));
@@ -183,7 +184,7 @@ namespace CookiesSounds
 
         internal void Stop()
         {
-            if (timer != null) plugin.StopCoroutine(timer);
+            if (timer != null && plugin) plugin.StopCoroutine(timer);
             timer = null;
             request?.Dispose();
             request = null;

@@ -56,19 +56,21 @@ namespace CookiesSounds
 
             internal void Add(string path, int weight, SoundBank bank, Dictionary<string, Recording> index)
             {
-                total = checked(total + weight);
+                if (weight < 1 || weight > 1000 || variants.Count >= 4096) return;
+                total += weight;
                 if (!index.TryGetValue(path, out var sound))
                 {
                     sound = new Recording { Path = path, Stream = singleSource && bank.streamTracks };
                     index.Add(path, sound);
                     bank.pending.Enqueue(sound);
                 }
+                if (!singleSource) sound.Stream = false;
                 variants.Add(new Variant { Sound = sound, UpperBound = total });
             }
 
             internal AudioClip Roll(int seed, ulong id, uint play, int chance)
             {
-                if (chance <= 0 || (chance < 100 && VariantRoll.Pick(seed, id, chanceKey, play, 100) >= chance))
+                if (total <= 0 || chance <= 0 || (chance < 100 && VariantRoll.Pick(seed, id, chanceKey, play, 100) >= chance))
                     return null;
                 int roll = VariantRoll.Pick(seed, id, family, play, total);
                 for (int i = 0; i < variants.Count; i++)
@@ -253,6 +255,7 @@ namespace CookiesSounds
 
         internal Group Resolve(AudioClip clip)
         {
+            if (!clip) return null;
             if (!lookup.TryGetValue(clip, out var group))
             {
                 groups.TryGetValue(clip.name, out group);

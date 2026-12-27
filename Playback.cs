@@ -1,6 +1,7 @@
 using System;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
+using CookiesShared;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -8,13 +9,70 @@ namespace CookiesSounds
 {
     internal static class Playback
     {
-        private static readonly ConditionalWeakTable<AudioSource, SourceClips> Sources = new ConditionalWeakTable<AudioSource, SourceClips>();
+        private static ConditionalWeakTable<AudioSource, SourceClips> Sources = new ConditionalWeakTable<AudioSource, SourceClips>();
+        private static int generation;
+        internal static void InvalidateEmitters() => generation++;
+
+        internal static void Reset()
+        {
+            scanNumber = 0;
+            InvalidateEmitters();
+            // Preserve the original music on persistent sources between scenes.
+            foreach (var source in mixed)
+            {
+                if (source && Sources.TryGetValue(source, out var state) && state.Original && source.clip == state.Mix)
+                    source.clip = state.Original;
+            }
+            mixed.Clear();
+            Sources = new ConditionalWeakTable<AudioSource, SourceClips>();
+        }
+
+        internal static void Install(Harmony harmony, BepInEx.Logging.ManualLogSource log)
+        {
+            ClientRuntime.Hook(harmony, log, typeof(AudioSource), "PlayOneShot", typeof(Playback), nameof(OneShot),
+                true, new[] { typeof(AudioClip), typeof(float) });
+            ClientRuntime.Hook(harmony, log, typeof(AudioSource), "Play", typeof(Playback), nameof(PlayMusic),
+                true, Type.EmptyTypes);
+            ClientRuntime.Hook(harmony, log, typeof(LungProp), "EquipItem", typeof(Playback), nameof(OnApparatusTaken),
+                true, Type.EmptyTypes);
+            ClientRuntime.Hook(harmony, log, typeof(StartOfRound), "OnDestroy", typeof(Playback), nameof(Leave), true);
+        }
+
+        private static void Leave()
+        {
+            var player = SoundPlayer.Instance;
+            if (player) player.ResetPlayback();
+            else Reset();
+        }
+
+        private static readonly System.Collections.Generic.HashSet<AudioSource> mixed =
+            new System.Collections.Generic.HashSet<AudioSource>();
         private static readonly int MenuSeed = Environment.TickCount;
         private static uint scanNumber;
 
         private sealed class SourceClips
         {
             internal AudioClip Original, Mix;
+            private Transform transform, parent;
+            private NetworkObject emitter;
+            private int revision = -1;
+
+            // Resolve once per source and invalidate when a pooled source moves.
+            internal ulong EmitterId(AudioSource source)
+            {
+                if (!transform || revision != generation || parent != transform.parent ||
+                    (!ReferenceEquals(emitter, null) && (!emitter || !transform.IsChildOf(emitter.transform))))
+                    Bind(source);
+                return emitter && emitter.IsSpawned ? emitter.NetworkObjectId : 0;
+            }
+
+            private void Bind(AudioSource source)
+            {
+                transform = source.transform;
+                parent = transform.parent;
+                emitter = source.GetComponentInParent<NetworkObject>();
+                revision = generation;
+            }
         }
 
         internal static bool IsMusic(string name)
@@ -44,18 +102,20 @@ namespace CookiesSounds
 
             var round = StartOfRound.Instance;
             int seed = round ? round.randomMapSeed : MenuSeed;
-            // Recheck the parent because sources can be moved or pooled across rounds.
-            var emitter = source.GetComponentInParent<NetworkObject>();
-            ulong id = emitter && emitter.IsSpawned ? emitter.NetworkObjectId : 0;
+            ulong id = 0;
+            if (round)
+            {
+                if (!Sources.TryGetValue(source, out var binding))
+                    Sources.Add(source, binding = new SourceClips());
+                id = binding.EmitterId(source);
+            }
             return group.Roll(seed, id, group.Scan ? scanNumber++ : 0, chance);
         }
 
-        [HarmonyPrefix, HarmonyPatch(typeof(AudioSource), nameof(AudioSource.PlayOneShot),
-            new Type[] { typeof(AudioClip), typeof(float) })]
         private static void OneShot(AudioSource __instance, ref AudioClip __0, ref float __1)
         {
             var plugin = SoundPlayer.Instance;
-            if (plugin == null || !__0 || !__instance)
+            if (!plugin || plugin.Bank == null || !__0 || !__instance)
                 return;
             var group = plugin.Bank.Resolve(__0);
             if (group == null)
@@ -72,11 +132,10 @@ namespace CookiesSounds
 
         // Keep one original per source. If the game has assigned a different clip,
         // let the new assignment win even when the previous mix is still cached.
-        [HarmonyPrefix, HarmonyPatch(typeof(AudioSource), nameof(AudioSource.Play), new Type[] { })]
         private static void PlayMusic(AudioSource __instance)
         {
             var plugin = SoundPlayer.Instance;
-            if (plugin == null || !__instance || ReferenceEquals(__instance, plugin.PreviewSource))
+            if (!plugin || plugin.Bank == null || !__instance || ReferenceEquals(__instance, plugin.PreviewSource))
                 return;
             var assigned = __instance.clip;
             if (!assigned)
@@ -88,26 +147,28 @@ namespace CookiesSounds
             var mix = group != null && group.Music ? Choose(plugin, __instance, group) : null;
             if (mix)
             {
-                if (state == null)
+                if (state == null && !Sources.TryGetValue(__instance, out state))
                     Sources.Add(__instance, state = new SourceClips());
+                mixed.Add(__instance);
                 state.Original = original;
                 state.Mix = mix;
                 if (assigned != mix)
                     __instance.clip = mix;
             }
-            else if (state != null)
+            else if (state != null && !ReferenceEquals(state.Mix, null))
             {
                 if (original && assigned != original)
                     __instance.clip = original;
-                Sources.Remove(__instance);
+                state.Mix = state.Original = null;
+                mixed.Remove(__instance);
             }
         }
 
-        [HarmonyPrefix, HarmonyPatch(typeof(LungProp), nameof(LungProp.EquipItem))]
         private static void OnApparatusTaken(LungProp __instance)
         {
-            if (__instance.isLungDocked && __instance.IsSpawned)
-                SoundPlayer.Instance?.PlayTrack("Apparatus", __instance.NetworkObjectId);
+            var player = SoundPlayer.Instance;
+            if (player && __instance && __instance.isLungDocked && __instance.IsSpawned)
+                player.PlayTrack("Apparatus", __instance.NetworkObjectId);
         }
     }
 }

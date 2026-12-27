@@ -15,7 +15,7 @@ namespace CookiesSounds
     public sealed class Plugin : BaseUnityPlugin
     {
         private const string Guid = "ChocolateCookies.CookiesSounds";
-        internal const string Version = "2.2.6";
+        internal const string Version = "2.2.7";
         // BepInEx owns the plugin object. Only use it to collect startup data.
         private void Awake()
         {
@@ -27,6 +27,7 @@ namespace CookiesSounds
             void CreatePlayer(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
             {
                 UnityEngine.SceneManagement.SceneManager.sceneLoaded -= CreatePlayer;
+                if (SoundPlayer.Instance) return;
                 var root = new GameObject("CookiesSounds playback");
                 UnityEngine.Object.DontDestroyOnLoad(root);
                 root.AddComponent<SoundPlayer>().Initialize(config, logger, location);
@@ -84,7 +85,8 @@ namespace CookiesSounds
                 soundtrack = gameObject.AddComponent<AudioSource>();
                 soundtrack.playOnAwake = false;
                 soundtrack.spatialBlend = 0;
-                harmony.PatchAll(typeof(Playback));
+                Playback.Install(harmony, Logger);
+                UnityEngine.SceneManagement.SceneManager.activeSceneChanged += SceneChanged;
                 StartCoroutine(Bank.Load(this));
             }
             catch (Exception ex)
@@ -94,10 +96,30 @@ namespace CookiesSounds
             }
         }
 
+        private void SceneChanged(UnityEngine.SceneManagement.Scene oldScene, UnityEngine.SceneManagement.Scene newScene)
+        {
+            if (!StartOfRound.Instance) ResetPlayback();
+            else Playback.InvalidateEmitters();
+        }
+
+        internal void ResetPlayback()
+        {
+            alert = false;
+            activeTrack = null;
+            preview?.Stop();
+            if (soundtrack)
+            {
+                soundtrack.Stop();
+                soundtrack.clip = null;
+            }
+            Playback.Reset();
+        }
+
         internal void PlayTrack(string group, ulong id)
         {
             var round = StartOfRound.Instance;
-            if (!round || !soundtrack || EscapeVolume.Value == 0)
+            if (!round || !ClientRuntime.Local || !soundtrack || !Music.Value ||
+                round.inShipPhase || round.shipIsLeaving || Bank == null || EscapeVolume.Value == 0)
                 return;
             var track = Bank.GetGroup(group);
             if (track == null || !track.Enabled.Value)
@@ -119,8 +141,8 @@ namespace CookiesSounds
                 return;
 
             var round = StartOfRound.Instance;
-            var player = round ? round.localPlayerController : null;
-            bool active = round && !round.inShipPhase && !round.shipIsLeaving && player && !player.isPlayerDead;
+            var player = ClientRuntime.Local;
+            bool active = round && player && Music.Value && !round.inShipPhase && !round.shipIsLeaving;
             bool leaving = active && TimeOfDay.Instance && TimeOfDay.Instance.shipLeavingAlertCalled;
             if (leaving && !alert && !soundtrack.isPlaying)
                 PlayTrack("Escape", 0);
@@ -141,12 +163,14 @@ namespace CookiesSounds
 
         private void OnDestroy()
         {
+            UnityEngine.SceneManagement.SceneManager.activeSceneChanged -= SceneChanged;
+            if (ReferenceEquals(Instance, this)) Instance = null;
             harmony.UnpatchSelf();
+            Playback.Reset();
             preview?.Release();
             StopAllCoroutines();
             if (soundtrack) Destroy(soundtrack);
             Bank?.Release();
-            Instance = null;
         }
     }
 }

@@ -1,3 +1,7 @@
+# 2.2.7
+
+- Cached sound sources and fixed music and preview cleanup when leaving a lobby. The scanner still uses the original ping unless you add your own.
+
 # Cookies Sounds 1.4.1
 
 - Added Phone Sounds: ay ay ay I'm your little butterfly (Misc)

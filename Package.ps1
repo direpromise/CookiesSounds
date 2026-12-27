@@ -50,7 +50,7 @@ if ($code -cnotmatch ('const\s+string\s+(?:modVersion|Version)\s*=\s*"' + [regex
 }
 if ($manifest.description.Length -gt 250) { throw 'The Thunderstore description exceeds 250 characters.' }
 $entries = [ordered]@{}
-foreach ($file in 'manifest.json', 'README.md', 'icon.png') { $entries[$file] = "$source/$file" }
+foreach ($file in 'manifest.json', 'README.md', 'CHANGELOG.md', 'icon.png') { $entries[$file] = "$source/$file" }
 if (Test-Path -LiteralPath "$source/LICENSE") { $entries['LICENSE'] = "$source/LICENSE" }
 $prefix = "BepInEx/plugins/$name"
 $entries["$prefix/$name.dll"] = "$source/$name.dll"

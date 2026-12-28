@@ -28,9 +28,11 @@ Turn the sound on for these two! 🔊
 
 # 🎧 Heard one you don't like??
 
-Open **LethalConfig → CookiesSounds → Preview → Browse recordings**. Search by sound or filename, hit **Play**, then **Block** to skip just that recording! Check **Blocked only** to bring it back.
+Open **LethalConfig → CookiesSounds → Open settings → Browse recordings**. Try searching for `horn`, hit **Play** to find the one you heard, then **Block** to skip it! Changed your mind? Hit **Blocked only → Unblock**. 🔊
 
-Your choices save locally. A blocked roll leaves the original game sound alone. Your friends keep their own picks & the next roll stays in sync.
+If a recording says **(shared)**, blocking it skips that file in both categories. You'll hear the vanilla sound instead. Your friends keep their own picks & the next roll stays in sync.
+
+Previews stop when you go back to playing. To change volumes or chances, hit **Back** and use **Confirm changes** in the new settings menu. You can also **Reset section** without resetting the rest of the mod!
 
 **Performance mode** loads two files at a time & streams solo music. Restart the game after changing it.
 
@@ -54,7 +56,7 @@ Uninstall the old **CookiesSounds** first! If you installed it manually, remove 
 
 CookiesSounds now loads its own audio! You can install it through your mod manager without having to set up CustomSounds, LCSoundTool or PizzaTowerEscapeMusic. For a manual install, merge the ZIP's `BepInEx` folder into your game folder with BepInEx 5 installed. Keep the `Sounds` folder next to the DLL.
 
-# 👇 Currently added 👇 [2.2.8]
+# 👇 Currently added 👇 [2.2.9]
 
 ⚠ LIST IS NOT FULLY UPDATED! DOWNLOAD THE MOD AND ENJOY DISCOVERING NEW SOUNDS EVERY PLAYTHROUGH!
 

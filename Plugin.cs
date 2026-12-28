@@ -15,7 +15,7 @@ namespace CookiesSounds
     public sealed class Plugin : BaseUnityPlugin
     {
         private const string Guid = "ChocolateCookies.CookiesSounds";
-        internal const string Version = "2.2.8";
+        internal const string Version = "2.2.9";
         // BepInEx owns the plugin object. Only use it to collect startup data.
         private void Awake()
         {
@@ -153,6 +153,7 @@ namespace CookiesSounds
 
         private void Update()
         {
+            preview?.CheckMenu();
             if (!soundtrack) return;
             // Volumes and death still update immediately while music is audible.
             if (!soundtrack.isPlaying)
@@ -163,10 +164,23 @@ namespace CookiesSounds
             var round = StartOfRound.Instance;
             var player = ClientRuntime.Local;
             bool active = round && player && Music.Value && !round.inShipPhase && !round.shipIsLeaving;
-            bool leaving = active && TimeOfDay.Instance && TimeOfDay.Instance.shipLeavingAlertCalled;
-            if (leaving && !alert && !soundtrack.isPlaying)
-                PlayTrack("Escape", 0);
-            alert = leaving;
+            bool leaving = round && !round.inShipPhase && !round.shipIsLeaving &&
+                TimeOfDay.Instance && TimeOfDay.Instance.shipLeavingAlertCalled;
+            if (!leaving) alert = false;
+            else if (!alert)
+            {
+                // Wait out an overlapping apparatus track, but never retry a
+                // disabled, muted, blocked or missed roll within this alert.
+                var escape = Bank?.GetGroup("Escape");
+                if (!active || EscapeVolume.Value == 0 || escape == null || !escape.Enabled.Value)
+                    alert = true;
+                else if (!soundtrack.isPlaying)
+                {
+                    alert = true;
+                    try { PlayTrack("Escape", 0); }
+                    catch (Exception ex) { ClientRuntime.WarnOnce("Skipping departure soundtrack.", ex); }
+                }
+            }
 
             if (!soundtrack.isPlaying)
                 return;

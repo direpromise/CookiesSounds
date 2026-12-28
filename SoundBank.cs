@@ -15,7 +15,7 @@ namespace CookiesSounds
     {
         internal sealed class Recording
         {
-            internal string Path, Id, Cue, Title;
+            internal string Path, Id, Cue, Title, OtherCue;
             internal bool Blocked;
             internal AudioClip Clip;
             internal bool Stream;
@@ -32,6 +32,7 @@ namespace CookiesSounds
             private readonly List<Variant> variants = new List<Variant>();
             private readonly ulong family, chanceKey;
             private readonly bool singleSource;
+            private readonly string cue;
             private int total;
             internal readonly bool Scan, Music, Personal;
 
@@ -40,6 +41,7 @@ namespace CookiesSounds
             internal Group(string key, ConfigEntry<bool> enabled)
             {
                 Enabled = enabled;
+                cue = key;
                 Scan = key == "Scan";
                 Music = Playback.IsMusic(key);
                 Personal = SoundCategories.Personal(key);
@@ -73,6 +75,9 @@ namespace CookiesSounds
                     index.Add(path, sound);
                     bank.pending.Enqueue(sound);
                 }
+                // Deduplication shares the bytes and block state, not the
+                // category membership. The file may be indexed in either order.
+                if (cue != sound.Cue) sound.OtherCue = cue;
                 if (!singleSource) sound.Stream = false;
                 variants.Add(new Variant { Sound = sound, UpperBound = total });
             }
@@ -123,6 +128,7 @@ namespace CookiesSounds
         // Clip names cross the Unity native boundary. Resolve once, including misses,
         // without keeping references to clips unloaded at the end of a scene.
         private readonly ConditionalWeakTable<AudioClip, Group> lookup = new ConditionalWeakTable<AudioClip, Group>();
+        private readonly HashSet<UnityWebRequest> loading = new HashSet<UnityWebRequest>();
         private readonly Queue<Recording> pending = new Queue<Recording>();
         private readonly ManualLogSource log;
         internal readonly List<Recording> Library = new List<Recording>();
@@ -144,6 +150,7 @@ namespace CookiesSounds
             foreach (var name in (blacklist.Value ?? "").Split('|'))
                 if (!string.IsNullOrWhiteSpace(name)) blocked.Add(name.Trim());
             foreach (var r in Library) r.Blocked = blocked.Contains(r.Id);
+            CollectionPanel.InvalidateFilter();
         }
 
         internal void Toggle(Recording r)
@@ -272,7 +279,8 @@ namespace CookiesSounds
                     sound.Path = null;
                     continue;
                 }
-                using (request)
+                loading.Add(request);
+                try
                 {
                     yield return operation;
                     AudioClip clip = null;
@@ -293,6 +301,10 @@ namespace CookiesSounds
                         log.LogWarning($"Using original sound for {sound.Path}: {ex.Message}");
                     }
                     if (!sound.Stream || !sound.Clip) sound.Path = null;
+                }
+                finally
+                {
+                    if (loading.Remove(request)) request.Dispose();
                 }
             }
         }
@@ -315,6 +327,9 @@ namespace CookiesSounds
         {
             if (blacklist != null) blacklist.SettingChanged -= ReloadBlocked;
             blacklist = null;
+            // Unity can stop a loader between yields without disposing its iterator.
+            foreach (var request in loading) request.Dispose();
+            loading.Clear();
             foreach (var group in groups.Values)
                 group.Release();
             pending.Clear();

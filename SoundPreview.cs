@@ -31,6 +31,16 @@ namespace CookiesSounds
         internal AudioSource Source { get; private set; }
         private List<CollectionPanel.Entry> entries;
         private Func<int> previewVolume;
+        private bool inRound;
+        private GameNetcodeStuff.PlayerControllerB listener;
+
+        // Also covers the original LethalConfig Play next button, which has
+        // no Cookies panel to receive a close callback.
+        internal void CheckMenu()
+        {
+            if (inRound && (!listener || listener != ClientRuntime.Local ||
+                !listener.quickMenuManager || !listener.quickMenuManager.isMenuOpen)) Stop();
+        }
 
         internal SoundPreview(SoundPlayer plugin, ManualLogSource log)
         {
@@ -92,25 +102,41 @@ namespace CookiesSounds
             // LethalConfig is absent. Keep optional types confined to this method.
             object stagedCue = dropdown, stagedVolume = slider;
             var pending = AccessTools.Property(typeof(BaseConfigItem), "CurrentBoxedValue");
-            previewVolume = () => pending?.GetValue(stagedVolume) is int currentLevel ? currentLevel : volume.Value;
-            LethalConfigManager.AddConfigItem(dropdown);
-            LethalConfigManager.AddConfigItem(slider);
+            previewVolume = () => (SettingsPanel.Draft(volume) ?? pending?.GetValue(stagedVolume)) is int currentLevel ? currentLevel : volume.Value;
+            ModMenu.Track(cue, dropdown);
+            ModMenu.Track(volume, slider);
+            ModMenu.Preview = Play;
+            ModMenu.Stop = Stop;
             LethalConfigManager.AddConfigItem(new GenericButtonConfigItem("Preview", "Hear a sample",
                 "Play one recording locally. Click again for the next variant.", "Play next", () =>
                 {
                     var name = pending?.GetValue(stagedCue) as string ?? cue.Value;
-                var level = previewVolume();
+                    var level = previewVolume();
                     Play(name, level);
                 }));
             LethalConfigManager.AddConfigItem(new GenericButtonConfigItem("Preview", "Stop sample",
                 "Stop only the preview.", "Stop", Stop));
         }
 
+        private bool IsPreviewing() => request != null || (Source && Source.isPlaying);
+
+        // The dropdown's labels are persisted in the config. Only shorten the
+        // captions in the browser, where the original cue ID is still searchable.
+        private static string BrowserLabel(string cue)
+        {
+            switch (cue)
+            {
+                case "IcecreamTruckV2VehicleDeliveryVer": return "Vehicle delivery";
+                case "IcecreamTruckV2VehicleDeliveryVerFar": return "Vehicle delivery (far)";
+                default: return Label(cue);
+            }
+        }
+
         private void Library()
         {
             if (entries != null)
             {
-                CollectionPanel.Open("CookiesSounds   /   Recordings", entries, Stop);
+                CollectionPanel.Open("SOUND BROWSER", entries, Stop, IsPreviewing);
                 return;
             }
             var labels = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -118,19 +144,20 @@ namespace CookiesSounds
             foreach (var recording in plugin.Bank.Library)
             {
                 if (!labels.TryGetValue(recording.Cue, out var label))
-                    labels[recording.Cue] = label = Label(recording.Cue);
+                    labels[recording.Cue] = label = BrowserLabel(recording.Cue);
+                var alias = recording.OtherCue == null ? null : BrowserLabel(recording.OtherCue);
                 entries.Add(new CollectionPanel.Entry
                 {
-                    Label = recording.Title,
-                    Group = label,
-                    Search = recording.Id + ".ogg",
+                    Label = alias == null ? recording.Title : recording.Title + " (shared)",
+                    Group = label, Alias = alias,
+                    Search = recording.Id + ".ogg" + (alias == null ? "" : " " + recording.OtherCue + " " + alias),
                     Hear = () => { Stop(); Listen(recording.Clip, recording.Stream ? recording.Path : null, previewVolume()); },
                     Toggle = () => plugin.Bank.Toggle(recording),
                     Blocked = () => recording.Blocked
                 });
             }
             entries.Sort((a,b) => a.Group == b.Group ? string.CompareOrdinal(a.Label,b.Label) : string.CompareOrdinal(a.Group,b.Group));
-            CollectionPanel.Open("CookiesSounds   /   Recordings", entries, Stop);
+            CollectionPanel.Open("SOUND BROWSER", entries, Stop, IsPreviewing);
         }
 
         private void Play(string name, int volume)
@@ -151,6 +178,13 @@ namespace CookiesSounds
             if (!clip || volume <= 0)
             {
                 if (!clip) log.LogWarning("This sample is not loaded yet.");
+                return;
+            }
+            inRound = StartOfRound.Instance;
+            listener = inRound ? ClientRuntime.Local : null;
+            if (inRound && (!listener || !listener.quickMenuManager || !listener.quickMenuManager.isMenuOpen))
+            {
+                Stop();
                 return;
             }
             if (!Source)
@@ -184,8 +218,12 @@ namespace CookiesSounds
 
         private IEnumerator LoadSample(UnityWebRequestAsyncOperation loading)
         {
+            var activeRequest = request;
             yield return loading;
+            if (activeRequest == null || !ReferenceEquals(request, activeRequest)) yield break;
             timer = null;
+            CheckMenu();
+            if (request == null) yield break;
             try
             {
                 if (request.result != UnityWebRequest.Result.Success) throw new IOException(request.error);
@@ -225,6 +263,8 @@ namespace CookiesSounds
 
         internal void Stop()
         {
+            inRound = false;
+            listener = null;
             if (timer != null && plugin) plugin.StopCoroutine(timer);
             timer = null;
             request?.Dispose();
